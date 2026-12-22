@@ -23,7 +23,7 @@
 crimson-archive/
 ├── .agents/
 │   └── skills/
-│       └── new-module/
+│       └── new_module/
 │           └── SKILL.md            # Protocolo para añadir Portfolio, Juegos, etc.
 ├── docs/
 │   ├── DESIGN_SYSTEM.md            # Manual visual y tokens UI
@@ -47,7 +47,7 @@ crimson-archive/
 │   │   │       └── s3_storage.py   # Implementación MinIO / Cloudflare R2 / S3
 │   │   ├── shared/                 # Tipos base (LocalizedText, BaseSchema)
 │   │   ├── modules/
-│   │   │   ├── auth/               # Candado de edición (/auth/unlock, /lock, /me)
+│   │   │   ├── auth/               # Candado de edición (/api/v1/auth/unlock, /lock, /status)
 │   │   │   ├── media/              # Subida y borrado de imágenes/PDF
 │   │   │   └── cv/                 # Módulo MVP: Perfil, Experiencia, Educación, etc.
 │   │   │       ├── router.py       # Capa HTTP (delgada)
@@ -124,7 +124,7 @@ Cuando `isAdmin === true`:
 
 El archivo `docker/docker-compose.yml` levanta:
 * `postgres`: imagen `pgvector/pgvector:pg16` con volumen persistente.
-* `minio`: almacenamiento S3 local con volumen persistente y bucket público de lectura (`media`).
+* `minio`: imagen `pgsty/minio:latest` (drop-in S3 compatible) con volumen persistente y bucket público de lectura (`media`) inicializado vía `pgsty/mc:latest`.
 * `backend`: FastAPI con migraciones automáticas y healthcheck.
 * `frontend`: Next.js en modo producción (o dev en desarrollo).
 * `cloudflared` (perfil opcional `--profile tunnel`): expone el sitio públicamente con tu dominio y HTTPS automático sin abrir puertos en el router.

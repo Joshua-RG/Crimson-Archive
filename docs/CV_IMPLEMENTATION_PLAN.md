@@ -101,7 +101,7 @@
 **Mensaje:** `feat(cv-ui): build public cv page connected to fastapi backend`
 
 ### Tareas
-1. Implementar la página principal `frontend/src/app/page.tsx` consumiendo `GET /api/v1/cv` (SSR) y fiel a `docs/DESIGN_SYSTEM.md` y `docs/ui-reference-cv.png`.
+1. Implementar la página principal `frontend/src/app/page.tsx` consumiendo `GET /api/v1/cv` (SSR) y fiel a `docs/DESIGN_SYSTEM.md` y `docs/ui-reference-cv.jpeg`.
 2. Construir las secciones modulares en `frontend/src/features/cv/components/`:
    * Hero vertical editorial (nombre con iniciales carmesí, titular, disponibilidad con rombo `◆`, botón de descarga PDF, retrato con retícula HUD y barra de contacto).
    * `01 // DOSSIER / SOBRE MÍ` (en `<HudFrame />`).
