@@ -143,7 +143,8 @@ function resolveApiBaseUrl(): string {
   const raw = isServer
     ? (process.env.INTERNAL_API_URL ?? process.env.NEXT_PUBLIC_API_URL)
     : process.env.NEXT_PUBLIC_API_URL;
-  return (raw ?? "http://localhost:8000/api/v1").replace(/\/+$/, "");
+  const trimmed = (raw ?? "http://localhost:8000/api/v1").replace(/\/+$/, "");
+  return trimmed.endsWith("/api/v1") ? trimmed : `${trimmed}/api/v1`;
 }
 
 function isApiErrorPayload(value: unknown): value is ApiErrorPayload {

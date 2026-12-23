@@ -1,0 +1,9 @@
+export { CertificationsSection } from "@/features/cv/components/CertificationsSection";
+export { ContactBannerSection } from "@/features/cv/components/ContactBannerSection";
+export { CVErrorState } from "@/features/cv/components/CVErrorState";
+export { DossierSection } from "@/features/cv/components/DossierSection";
+export { EducationSection } from "@/features/cv/components/EducationSection";
+export { ExperienceSection } from "@/features/cv/components/ExperienceSection";
+export { HeroSection } from "@/features/cv/components/HeroSection";
+export { InterestsSection } from "@/features/cv/components/InterestsSection";
+export { SkillsSection } from "@/features/cv/components/SkillsSection";
