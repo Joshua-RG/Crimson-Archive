@@ -1,6 +1,7 @@
 import { Quote } from "lucide-react";
 
 import { HudFrame, SectionHeader } from "@/components/hud";
+import { ProfileEditTrigger } from "@/features/cv/components/editor/CVAdminControls";
 import type { ProfileData, SupportedLang } from "@/features/cv/types";
 import { getLocalizedText } from "@/lib/i18n";
 
@@ -16,7 +17,11 @@ export function DossierSection({ profile, lang }: DossierSectionProps) {
   return (
     <section aria-labelledby="section-dossier" className="space-y-6">
       <div id="section-dossier">
-        <SectionHeader index="01" title="DOSSIER / SOBRE MÍ" />
+        <SectionHeader
+          index="01"
+          title="DOSSIER / SOBRE MÍ"
+          action={<ProfileEditTrigger profile={profile} label="EDITAR BIO" />}
+        />
       </div>
 
       <HudFrame className="p-6 md:p-8">

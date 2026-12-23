@@ -1,4 +1,9 @@
 import { HudFrame, SectionHeader, TechTag } from "@/components/hud";
+import {
+  LanguageItemControls,
+  SkillItemControls,
+  SkillsAndLanguagesAddTriggers,
+} from "@/features/cv/components/editor/CVAdminControls";
 import type {
   GroupedSkills,
   LanguageItem,
@@ -30,7 +35,11 @@ export function SkillsSection({ skills, languages, lang }: SkillsSectionProps) {
   return (
     <section aria-labelledby="section-skills" className="space-y-6">
       <div id="section-skills">
-        <SectionHeader index="05" title="SISTEMA DE HABILIDADES E IDIOMAS" />
+        <SectionHeader
+          index="05"
+          title="SISTEMA DE HABILIDADES E IDIOMAS"
+          action={<SkillsAndLanguagesAddTriggers />}
+        />
       </div>
 
       <HudFrame className="p-5 md:p-7">
@@ -53,7 +62,10 @@ export function SkillsSection({ skills, languages, lang }: SkillsSectionProps) {
                 ) : (
                   <div className="flex flex-wrap gap-1.5">
                     {items.map((skill) => (
-                      <TechTag key={skill.id}>{skill.name}</TechTag>
+                      <TechTag key={skill.id}>
+                        <span>{skill.name}</span>
+                        <SkillItemControls skill={skill} />
+                      </TechTag>
                     ))}
                   </div>
                 )}
@@ -89,6 +101,7 @@ export function SkillsSection({ skills, languages, lang }: SkillsSectionProps) {
                         {language.certification ? (
                           <TechTag>{language.certification}</TechTag>
                         ) : null}
+                        <LanguageItemControls language={language} />
                       </div>
                     </li>
                   );

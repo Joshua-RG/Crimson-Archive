@@ -1,0 +1,15 @@
+import type { LabelHTMLAttributes } from "react";
+
+import { cn } from "@/lib/utils";
+
+export function Label({ className, ...props }: LabelHTMLAttributes<HTMLLabelElement>) {
+  return (
+    <label
+      className={cn(
+        "block font-mono text-[11px] font-medium tracking-[0.1em] text-ink-secondary uppercase",
+        className,
+      )}
+      {...props}
+    />
+  );
+}

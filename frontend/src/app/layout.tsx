@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { Cinzel, Inter, JetBrains_Mono } from "next/font/google";
 import type { ReactNode } from "react";
 
-import { Footer, Navbar, ParchmentOverlay } from "@/components/hud";
+import { Footer, ParchmentOverlay } from "@/components/hud";
+import { AppNavbar, AuthLockProvider, UnlockModal } from "@/features/auth-lock";
 
 import "./globals.css";
 
@@ -41,12 +42,15 @@ export default function RootLayout({ children }: Readonly<RootLayoutProps>) {
   return (
     <html lang="es" className={`${cinzel.variable} ${inter.variable} ${jetbrainsMono.variable}`}>
       <body className="flex min-h-screen flex-col bg-canvas font-sans text-ink-primary antialiased">
-        <ParchmentOverlay />
-        <Navbar />
-        <main className="mx-auto w-full max-w-5xl flex-1 px-5 py-10 sm:px-8 md:py-16">
-          {children}
-        </main>
-        <Footer />
+        <AuthLockProvider>
+          <ParchmentOverlay />
+          <AppNavbar />
+          <main className="mx-auto w-full max-w-5xl flex-1 px-5 py-10 sm:px-8 md:py-16">
+            {children}
+          </main>
+          <Footer />
+          <UnlockModal />
+        </AuthLockProvider>
       </body>
     </html>
   );

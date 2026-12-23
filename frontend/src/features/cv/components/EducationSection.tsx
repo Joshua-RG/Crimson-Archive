@@ -2,6 +2,10 @@ import { GraduationCap } from "lucide-react";
 import Image from "next/image";
 
 import { HudFrame, SectionHeader } from "@/components/hud";
+import {
+  EducationAddTrigger,
+  EducationItemControls,
+} from "@/features/cv/components/editor/CVAdminControls";
 import { formatYearRange } from "@/features/cv/service";
 import type { EducationItem, SupportedLang } from "@/features/cv/types";
 import { getLocalizedText } from "@/lib/i18n";
@@ -15,7 +19,7 @@ export function EducationSection({ educations, lang }: EducationSectionProps) {
   return (
     <section aria-labelledby="section-education" className="space-y-6">
       <div id="section-education">
-        <SectionHeader index="03" title="EDUCACIÓN" />
+        <SectionHeader index="03" title="EDUCACIÓN" action={<EducationAddTrigger />} />
       </div>
 
       {educations.length === 0 ? (
@@ -62,10 +66,13 @@ export function EducationSection({ educations, lang }: EducationSectionProps) {
                     </div>
                   </div>
 
-                  <p className="shrink-0 font-mono text-xs tracking-[0.08em] text-ink-secondary uppercase">
-                    {period}
-                    {edu.location ? ` | ${edu.location}` : ""}
-                  </p>
+                  <div className="flex shrink-0 flex-col items-start gap-2 sm:items-end">
+                    <p className="font-mono text-xs tracking-[0.08em] text-ink-secondary uppercase">
+                      {period}
+                      {edu.location ? ` | ${edu.location}` : ""}
+                    </p>
+                    <EducationItemControls education={edu} />
+                  </div>
                 </div>
               </HudFrame>
             );

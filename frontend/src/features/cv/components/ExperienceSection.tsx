@@ -1,6 +1,10 @@
 import Image from "next/image";
 
 import { SectionHeader, TechTag, TimelineItem } from "@/components/hud";
+import {
+  ExperienceAddTrigger,
+  ExperienceItemControls,
+} from "@/features/cv/components/editor/CVAdminControls";
 import { formatExperiencePeriod, getInitialsMonogram } from "@/features/cv/service";
 import type { ExperienceItem, SupportedLang } from "@/features/cv/types";
 import { getLocalizedText } from "@/lib/i18n";
@@ -14,7 +18,11 @@ export function ExperienceSection({ experiences, lang }: ExperienceSectionProps)
   return (
     <section aria-labelledby="section-experience" className="space-y-6">
       <div id="section-experience">
-        <SectionHeader index="02" title="EXPERIENCIA PROFESIONAL" />
+        <SectionHeader
+          index="02"
+          title="EXPERIENCIA PROFESIONAL"
+          action={<ExperienceAddTrigger />}
+        />
       </div>
 
       {experiences.length === 0 ? (
@@ -40,6 +48,7 @@ export function ExperienceSection({ experiences, lang }: ExperienceSectionProps)
                 period={period}
                 location={exp.location}
                 isLast={index === experiences.length - 1}
+                actions={<ExperienceItemControls experience={exp} />}
                 footer={exp.skills.map((skill) => (
                   <TechTag key={skill.id}>{skill.name}</TechTag>
                 ))}

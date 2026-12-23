@@ -1,6 +1,7 @@
-import type { LocalizedTextRead, SupportedLang } from "@/lib/i18n";
+import type { LocalizedText, LocalizedTextRead, SupportedLang } from "@/lib/i18n";
 
 export type SkillCategory = "language" | "framework" | "database" | "tool_cloud" | "soft_skill";
+export type MediaFolder = "avatars" | "logos" | "certificates" | "cv" | "projects";
 
 export interface SocialLink {
   platform: string;
@@ -116,6 +117,85 @@ export interface AuthStatus {
   is_admin: boolean;
 }
 
+export interface MediaUploadResponse {
+  url: string;
+  key: string;
+  content_type: string;
+  size: number;
+}
+
+export interface ProfilePatchPayload {
+  full_name?: string;
+  headline?: LocalizedText;
+  bio_professional?: LocalizedText;
+  bio_personal?: LocalizedText | null;
+  avatar_url?: string | null;
+  cv_pdf_url?: string | null;
+  is_available?: boolean;
+  availability_label?: LocalizedText;
+  email?: string;
+  phone?: string | null;
+  location?: string;
+  social_links?: SocialLink[];
+}
+
+export interface ExperiencePayload {
+  company: string;
+  company_logo_url?: string | null;
+  role: LocalizedText;
+  start_date: string;
+  end_date?: string | null;
+  is_current: boolean;
+  location?: string | null;
+  achievements: LocalizedText[];
+  skill_ids: string[];
+  display_order: number;
+}
+
+export interface EducationPayload {
+  institution: string;
+  institution_logo_url?: string | null;
+  degree: LocalizedText;
+  start_date: string;
+  end_date?: string | null;
+  location?: string | null;
+  description?: LocalizedText | null;
+  display_order: number;
+}
+
+export interface CertificationPayload {
+  name: LocalizedText;
+  issuer: string;
+  issuer_logo_url?: string | null;
+  issue_date: string;
+  distinction?: LocalizedText | null;
+  credential_url?: string | null;
+  certificate_image_url?: string | null;
+  display_order: number;
+}
+
+export interface SkillPayload {
+  name: string;
+  category: SkillCategory;
+  display_order: number;
+}
+
+export interface LanguagePayload {
+  name: LocalizedText;
+  level: LocalizedText;
+  certification?: string | null;
+  display_order: number;
+}
+
+export interface InterestPayload {
+  title: LocalizedText;
+  description: LocalizedText;
+  icon_key?: string | null;
+  image_url?: string | null;
+  link_url?: string | null;
+  display_order: number;
+}
+
 export interface ApiErrorPayload {
   error: {
     code: string;
@@ -214,6 +294,178 @@ export async function fetchFullCV(
   });
 }
 
+export async function fetchAllSkills(includeExperienceOnly = false): Promise<SkillItem[]> {
+  return apiRequest<SkillItem[]>(
+    `/cv/skills?include_experience_only=${includeExperienceOnly ? "true" : "false"}`,
+    { cache: "no-store" },
+  );
+}
+
 export async function fetchAuthStatus(): Promise<AuthStatus> {
   return apiRequest<AuthStatus>("/auth/status", { cache: "no-store" });
+}
+
+export async function unlockAdminSession(passphrase: string): Promise<AuthStatus> {
+  return apiRequest<AuthStatus>("/auth/unlock", {
+    method: "POST",
+    body: JSON.stringify({ passphrase }),
+  });
+}
+
+export async function lockAdminSession(): Promise<AuthStatus> {
+  return apiRequest<AuthStatus>("/auth/lock", {
+    method: "POST",
+  });
+}
+
+export async function uploadMediaFile(
+  file: File,
+  folder: MediaFolder,
+): Promise<MediaUploadResponse> {
+  const formData = new FormData();
+  formData.append("file", file);
+  formData.append("folder", folder);
+  return apiRequest<MediaUploadResponse>("/media/upload", {
+    method: "POST",
+    body: formData,
+  });
+}
+
+export async function deleteMediaFile(key: string): Promise<void> {
+  return apiRequest<void>("/media", {
+    method: "DELETE",
+    body: JSON.stringify({ key }),
+  });
+}
+
+export async function patchProfile(payload: ProfilePatchPayload): Promise<ProfileData> {
+  return apiRequest<ProfileData>("/cv/profile", {
+    method: "PATCH",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function createExperience(payload: ExperiencePayload): Promise<ExperienceItem> {
+  return apiRequest<ExperienceItem>("/cv/experiences", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function patchExperience(
+  id: string,
+  payload: Partial<ExperiencePayload>,
+): Promise<ExperienceItem> {
+  return apiRequest<ExperienceItem>(`/cv/experiences/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function deleteExperience(id: string): Promise<void> {
+  return apiRequest<void>(`/cv/experiences/${id}`, { method: "DELETE" });
+}
+
+export async function createEducation(payload: EducationPayload): Promise<EducationItem> {
+  return apiRequest<EducationItem>("/cv/educations", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function patchEducation(
+  id: string,
+  payload: Partial<EducationPayload>,
+): Promise<EducationItem> {
+  return apiRequest<EducationItem>(`/cv/educations/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function deleteEducation(id: string): Promise<void> {
+  return apiRequest<void>(`/cv/educations/${id}`, { method: "DELETE" });
+}
+
+export async function createCertification(
+  payload: CertificationPayload,
+): Promise<CertificationItem> {
+  return apiRequest<CertificationItem>("/cv/certifications", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function patchCertification(
+  id: string,
+  payload: Partial<CertificationPayload>,
+): Promise<CertificationItem> {
+  return apiRequest<CertificationItem>(`/cv/certifications/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function deleteCertification(id: string): Promise<void> {
+  return apiRequest<void>(`/cv/certifications/${id}`, { method: "DELETE" });
+}
+
+export async function createSkill(payload: SkillPayload): Promise<SkillItem> {
+  return apiRequest<SkillItem>("/cv/skills", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function patchSkill(id: string, payload: Partial<SkillPayload>): Promise<SkillItem> {
+  return apiRequest<SkillItem>(`/cv/skills/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function deleteSkill(id: string): Promise<void> {
+  return apiRequest<void>(`/cv/skills/${id}`, { method: "DELETE" });
+}
+
+export async function createLanguage(payload: LanguagePayload): Promise<LanguageItem> {
+  return apiRequest<LanguageItem>("/cv/languages", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function patchLanguage(
+  id: string,
+  payload: Partial<LanguagePayload>,
+): Promise<LanguageItem> {
+  return apiRequest<LanguageItem>(`/cv/languages/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function deleteLanguage(id: string): Promise<void> {
+  return apiRequest<void>(`/cv/languages/${id}`, { method: "DELETE" });
+}
+
+export async function createInterest(payload: InterestPayload): Promise<InterestItem> {
+  return apiRequest<InterestItem>("/cv/interests", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function patchInterest(
+  id: string,
+  payload: Partial<InterestPayload>,
+): Promise<InterestItem> {
+  return apiRequest<InterestItem>(`/cv/interests/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function deleteInterest(id: string): Promise<void> {
+  return apiRequest<void>(`/cv/interests/${id}`, { method: "DELETE" });
 }

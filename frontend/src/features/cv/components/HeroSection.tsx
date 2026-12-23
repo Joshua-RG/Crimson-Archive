@@ -4,6 +4,7 @@ import Image from "next/image";
 import { HudFrame, StatusBadge } from "@/components/hud";
 import { Button } from "@/components/ui/button";
 import { CopyableEmailChip } from "@/features/cv/components/CopyableEmailChip";
+import { ProfileEditTrigger } from "@/features/cv/components/editor/CVAdminControls";
 import { getInitialsMonogram } from "@/features/cv/service";
 import type { ProfileData, SocialLink, SupportedLang } from "@/features/cv/types";
 import { getLocalizedText } from "@/lib/i18n";
@@ -118,6 +119,7 @@ export function HeroSection({ profile, lang }: HeroSectionProps) {
                 </span>
               </div>
             )}
+            <ProfileEditTrigger profile={profile} />
           </div>
         </div>
 
