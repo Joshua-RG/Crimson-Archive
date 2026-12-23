@@ -16,6 +16,8 @@ HTTP_STATUS_ERROR_CODES: dict[int, str] = {
     status.HTTP_404_NOT_FOUND: "RESOURCE_NOT_FOUND",
     status.HTTP_405_METHOD_NOT_ALLOWED: "METHOD_NOT_ALLOWED",
     status.HTTP_409_CONFLICT: "CONFLICT",
+    status.HTTP_413_CONTENT_TOO_LARGE: "PAYLOAD_TOO_LARGE",
+    status.HTTP_415_UNSUPPORTED_MEDIA_TYPE: "UNSUPPORTED_MEDIA_TYPE",
     status.HTTP_422_UNPROCESSABLE_CONTENT: "VALIDATION_ERROR",
     status.HTTP_429_TOO_MANY_REQUESTS: "RATE_LIMIT_EXCEEDED",
 }
@@ -47,6 +49,25 @@ class AppError(Exception):
         self.details = details
 
 
+class BadRequestError(AppError):
+    def __init__(self, message: str, details: Any = None) -> None:
+        super().__init__(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            code="BAD_REQUEST",
+            message=message,
+            details=details,
+        )
+
+
+class UnauthorizedError(AppError):
+    def __init__(self, message: str = "Sesión de administrador requerida.") -> None:
+        super().__init__(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            code="UNAUTHORIZED",
+            message=message,
+        )
+
+
 class ResourceNotFoundError(AppError):
     def __init__(self, message: str, details: Any = None) -> None:
         super().__init__(
@@ -54,6 +75,48 @@ class ResourceNotFoundError(AppError):
             code="RESOURCE_NOT_FOUND",
             message=message,
             details=details,
+        )
+
+
+class ConflictError(AppError):
+    def __init__(self, message: str, details: Any = None) -> None:
+        super().__init__(
+            status_code=status.HTTP_409_CONFLICT,
+            code="CONFLICT",
+            message=message,
+            details=details,
+        )
+
+
+class PayloadTooLargeError(AppError):
+    def __init__(self, message: str, details: Any = None) -> None:
+        super().__init__(
+            status_code=status.HTTP_413_CONTENT_TOO_LARGE,
+            code="PAYLOAD_TOO_LARGE",
+            message=message,
+            details=details,
+        )
+
+
+class UnsupportedMediaTypeError(AppError):
+    def __init__(self, message: str, details: Any = None) -> None:
+        super().__init__(
+            status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
+            code="UNSUPPORTED_MEDIA_TYPE",
+            message=message,
+            details=details,
+        )
+
+
+class RateLimitExceededError(AppError):
+    def __init__(
+        self,
+        message: str = "Demasiados intentos. Intenta nuevamente en unos minutos.",
+    ) -> None:
+        super().__init__(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            code="RATE_LIMIT_EXCEEDED",
+            message=message,
         )
 
 
