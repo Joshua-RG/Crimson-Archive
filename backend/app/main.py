@@ -4,6 +4,8 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.config import get_settings
+from app.core.exceptions import register_exception_handlers
+from app.modules.cv.router import router as cv_router
 from app.modules.health.router import router as health_router
 
 
@@ -19,6 +21,8 @@ def create_app() -> FastAPI:
         openapi_url="/openapi.json" if is_dev else None,
     )
 
+    register_exception_handlers(application)
+
     application.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins_list,
@@ -28,6 +32,7 @@ def create_app() -> FastAPI:
     )
 
     application.include_router(health_router, prefix=settings.api_v1_prefix)
+    application.include_router(cv_router, prefix=settings.api_v1_prefix)
     return application
 
 
