@@ -1,0 +1,136 @@
+# Crimson Archive
+
+Plataforma personal modular y archivo editorial interactivo (CV público con edición en vivo protegida por candado, almacenamiento de archivos S3-compatible y base preparada para Portfolio, colecciones personales y futuras capacidades de IA con `pgvector`).
+
+## 1. Arquitectura y Stack Tecnológico
+
+- **Frontend:** Next.js (App Router) + TypeScript strict + Tailwind CSS v4 + shadcn/ui + Lucide Icons.
+- **Backend:** FastAPI (Python 3.12) + Pydantic v2 + SQLAlchemy 2.0 Async + Alembic.
+- **Base de Datos:** PostgreSQL 16 con extensión `pgvector`.
+- **Almacenamiento Media:** MinIO S3-compatible (`pgsty/minio`) desacoplado mediante `StorageServiceProtocol` (DIP).
+- **Seguridad:** Autenticación de propietario único por clave maestra Argon2id, sesión JWT en cookie `HttpOnly` (`SameSite=Lax`, flag `Secure` configurable) y rate limiting por IP en `/api/v1/auth/unlock` (5 intentos cada 15 minutos).
+- **Infraestructura:** Docker Compose con perfil opcional `tunnel` (`cloudflare/cloudflared`).
+
+Documentación de arquitectura y diseño en `docs/`:
+- `docs/DESIGN_SYSTEM.md`
+- `docs/ARCHITECTURE.md`
+- `docs/DATABASE_SCHEMA.md`
+- `docs/API_CONTRACT.md`
+- `docs/CV_IMPLEMENTATION_PLAN.md`
+
+## 2. Requisitos Previos y Arranque Local
+
+Requisitos:
+- Docker Desktop (o Docker Engine + Docker Compose v2).
+- Git.
+
+Paso a paso:
+
+1. Crea tu archivo `.env` a partir de la plantilla:
+   ```powershell
+   Copy-Item .env.example .env
+   ```
+   Edita `.env` con tus contraseñas locales y un `JWT_SECRET_KEY` aleatorio de al menos 32 caracteres.
+
+2. Construye y levanta los servicios principales (`postgres`, `minio`, `minio-init`, `backend`, `frontend`):
+   ```powershell
+   docker compose --env-file .env -f docker/docker-compose.yml up -d --build
+   ```
+
+3. Ejecuta las migraciones de base de datos y la carga inicial idempotente del CV:
+   ```powershell
+   docker compose -f docker/docker-compose.yml exec backend alembic upgrade head
+   docker compose -f docker/docker-compose.yml exec backend python -m app.seeds.seed_cv
+   ```
+
+4. Genera el hash Argon2id de tu clave maestra y pégalo en `.env`:
+   ```powershell
+   docker compose -f docker/docker-compose.yml exec backend python -m app.scripts.hash_passphrase
+   ```
+   Copia la línea generada (`ADMIN_PASSPHRASE_HASH='$argon2id$...'` conservando las comillas simples) en `.env` y reinicia el backend:
+   ```powershell
+   docker compose --env-file .env -f docker/docker-compose.yml up -d --force-recreate backend
+   ```
+
+Servicios locales disponibles:
+- **Frontend (CV):** `http://localhost:3000`
+- **Backend Healthcheck:** `http://localhost:8000/api/v1/health`
+- **Backend Swagger (solo `APP_ENV=development`):** `http://localhost:8000/docs`
+- **MinIO Console:** `http://localhost:9001`
+
+## 3. Comandos Útiles dentro de Docker
+
+### Base de datos y seed
+```powershell
+# Aplicar migraciones
+docker compose -f docker/docker-compose.yml exec backend alembic upgrade head
+
+# Ver revisión actual
+docker compose -f docker/docker-compose.yml exec backend alembic current
+
+# Ejecutar seed idempotente
+docker compose -f docker/docker-compose.yml exec backend python -m app.seeds.seed_cv
+```
+
+### Calidad y pruebas de Backend
+```powershell
+docker compose -f docker/docker-compose.yml exec backend ruff check .
+docker compose -f docker/docker-compose.yml exec backend ruff format --check .
+docker compose -f docker/docker-compose.yml exec backend pytest -v
+```
+
+### Calidad y build de Frontend
+```powershell
+docker build --target builder -f docker/frontend.Dockerfile -t crimson-archive-frontend-check frontend
+docker run --rm crimson-archive-frontend-check sh -c "pnpm lint && pnpm tsc --noEmit && pnpm format:check"
+docker rmi crimson-archive-frontend-check
+```
+
+## 4. Exposición Pública con Cloudflare Tunnel (`--profile tunnel`)
+
+El perfil `tunnel` es opcional: el arranque normal nunca requiere Cloudflare ni token. Cuando desees exponer la aplicación con HTTPS automático desde tu laptop sin abrir puertos en el router:
+
+1. En **Cloudflare Zero Trust > Networks > Tunnels**, crea un túnel y copia su token en `.env`:
+   ```env
+   CLOUDFLARE_TUNNEL_TOKEN=tu_token_de_cloudflare
+   ```
+
+2. Configura estas rutas en **Public Hostnames** del túnel (apuntando a los nombres internos de Docker):
+   - `tudominio.com` (path `/api/*`) -> `http://backend:8000`
+   - `tudominio.com` (sin path / raíz) -> `http://frontend:3000`
+   - `media.tudominio.com` -> `http://minio:9000`
+
+   Usar el mismo dominio raíz (`tudominio.com` y `tudominio.com/api/v1`) mantiene cookies `HttpOnly` `SameSite=Lax` como same-origin en todos los navegadores.
+
+3. Actualiza las variables de producción HTTPS en `.env`:
+   ```env
+   APP_ENV=production
+   COOKIE_SECURE=true
+   CORS_ORIGINS=https://tudominio.com
+   NEXT_PUBLIC_API_URL=https://tudominio.com/api/v1
+   MINIO_PUBLIC_URL=https://media.tudominio.com
+   ```
+
+4. Reconstruye `frontend` (para incrustar `NEXT_PUBLIC_API_URL`) y levanta el stack con el perfil `tunnel`:
+   ```powershell
+   docker compose --env-file .env -f docker/docker-compose.yml --profile tunnel up -d --build
+   ```
+
+## 5. Migración Futura a VPS y Cloudflare R2 / AWS S3
+
+El proyecto está desacoplado por variables de entorno y contenedores para migrar sin modificar código:
+
+- **VPS (Hetzner, DigitalOcean, Railway, etc.):**
+  1. Copia el repositorio y tu `.env` de producción al servidor.
+  2. Exporta la base de datos local con `pg_dump` desde el contenedor `postgres` y restáurala en el VPS:
+     ```powershell
+     docker compose -f docker/docker-compose.yml exec -T postgres pg_dump -U crimson crimson_archive > backup.sql
+     ```
+  3. Levanta con `docker compose --env-file .env -f docker/docker-compose.yml up -d --build` (con `--profile tunnel` o detrás de Caddy/Nginx).
+
+- **Cloudflare R2 o AWS S3:**
+  El módulo `media` depende exclusivamente de `StorageServiceProtocol` (`backend/app/core/storage/interface.py`). Para migrar desde MinIO local a R2/S3 basta con sincronizar el bucket `media` y actualizar en `.env`:
+  - `MINIO_ENDPOINT` (endpoint S3 de R2/AWS)
+  - `MINIO_PUBLIC_URL` (dominio público o CDN del bucket)
+  - `MINIO_ROOT_USER` / `MINIO_ROOT_PASSWORD` (Access Key ID y Secret Access Key)
+  - `MINIO_BUCKET` y `MINIO_REGION` (en Cloudflare R2 usar `auto`)
