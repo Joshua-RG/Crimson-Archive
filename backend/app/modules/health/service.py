@@ -1,10 +1,9 @@
 """Health check service verifying PostgreSQL and MinIO reachability."""
 
-import os
-
 import asyncpg
 import httpx
 
+from app.core.config import get_settings
 from app.modules.health.schemas import DependencyCheck, HealthDependencies, HealthResponse
 
 HEALTH_TIMEOUT_SECONDS = 3.0
@@ -24,9 +23,11 @@ class HealthCheckService:
         minio_endpoint: str | None = None,
         minio_bucket: str | None = None,
     ) -> None:
-        self._database_url = database_url or os.getenv("DATABASE_URL", "")
-        self._minio_endpoint = (minio_endpoint or os.getenv("MINIO_ENDPOINT", "")).rstrip("/")
-        self._minio_bucket = minio_bucket or os.getenv("MINIO_BUCKET", "media")
+        settings = get_settings()
+        self._database_url = database_url if database_url is not None else settings.database_url
+        raw_endpoint = minio_endpoint if minio_endpoint is not None else settings.minio_endpoint
+        self._minio_endpoint = raw_endpoint.rstrip("/")
+        self._minio_bucket = minio_bucket if minio_bucket is not None else settings.minio_bucket
 
     async def check(self) -> HealthResponse:
         database_status = await self._check_database()

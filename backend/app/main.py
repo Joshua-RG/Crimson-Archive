@@ -1,23 +1,16 @@
 """FastAPI application entry point for Crimson Archive."""
 
-import os
-
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.core.config import get_settings
 from app.modules.health.router import router as health_router
 
 
-def _parse_cors_origins(raw_origins: str) -> list[str]:
-    return [origin.strip() for origin in raw_origins.split(",") if origin.strip()]
-
-
 def create_app() -> FastAPI:
-    app_env = os.getenv("APP_ENV", "development").lower()
-    api_prefix = os.getenv("API_V1_PREFIX", "/api/v1")
-    cors_origins = _parse_cors_origins(os.getenv("CORS_ORIGINS", "http://localhost:3000"))
+    settings = get_settings()
+    is_dev = settings.is_development
 
-    is_dev = app_env == "development"
     application = FastAPI(
         title="Crimson Archive API",
         version="0.1.0",
@@ -28,13 +21,13 @@ def create_app() -> FastAPI:
 
     application.add_middleware(
         CORSMiddleware,
-        allow_origins=cors_origins,
+        allow_origins=settings.cors_origins_list,
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],
     )
 
-    application.include_router(health_router, prefix=api_prefix)
+    application.include_router(health_router, prefix=settings.api_v1_prefix)
     return application
 
 
