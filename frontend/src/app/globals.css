@@ -1,1 +1,118 @@
 @import "tailwindcss";
+
+:root {
+  --bg-canvas: #f4efe6;
+  --bg-surface: #faf7f0;
+  --bg-surface-muted: #eae2d3;
+  --ink-primary: #1c1917;
+  --ink-secondary: #57534e;
+  --ink-muted: #8c8478;
+  --accent-crimson: #9e1b1b;
+  --accent-crimson-hover: #7f1414;
+  --accent-crimson-soft: rgba(158, 27, 27, 0.1);
+  --accent-crimson-border: rgba(158, 27, 27, 0.3);
+  --ink-on-crimson: #faf7f0;
+  --border-subtle: #d6ccbc;
+  --border-strong: #b8ab96;
+
+  /* shadcn/ui semantic bindings */
+  --background: var(--bg-canvas);
+  --foreground: var(--ink-primary);
+  --card: var(--bg-surface);
+  --card-foreground: var(--ink-primary);
+  --popover: var(--bg-surface);
+  --popover-foreground: var(--ink-primary);
+  --primary: var(--accent-crimson);
+  --primary-foreground: var(--ink-on-crimson);
+  --secondary: var(--bg-surface-muted);
+  --secondary-foreground: var(--ink-primary);
+  --muted: var(--bg-surface-muted);
+  --muted-foreground: var(--ink-secondary);
+  --accent: var(--accent-crimson-soft);
+  --accent-foreground: var(--accent-crimson);
+  --destructive: var(--accent-crimson);
+  --destructive-foreground: var(--ink-on-crimson);
+  --border: var(--border-subtle);
+  --input: var(--border-subtle);
+  --ring: var(--accent-crimson);
+  --radius: 2px;
+}
+
+.dark {
+  --bg-canvas: #111010;
+  --bg-surface: #1a1817;
+  --bg-surface-muted: #24211f;
+  --ink-primary: #f2ece1;
+  --ink-secondary: #b5ada0;
+  --ink-muted: #8c8478;
+  --accent-crimson: #c92a2a;
+  --accent-crimson-hover: #a61e1e;
+  --accent-crimson-soft: rgba(201, 42, 42, 0.14);
+  --accent-crimson-border: rgba(201, 42, 42, 0.35);
+  --ink-on-crimson: #faf7f0;
+  --border-subtle: #2e2a27;
+  --border-strong: #46403b;
+}
+
+@theme inline {
+  --color-canvas: var(--bg-canvas);
+  --color-surface: var(--bg-surface);
+  --color-surface-muted: var(--bg-surface-muted);
+  --color-ink-primary: var(--ink-primary);
+  --color-ink-secondary: var(--ink-secondary);
+  --color-ink-muted: var(--ink-muted);
+  --color-crimson: var(--accent-crimson);
+  --color-crimson-hover: var(--accent-crimson-hover);
+  --color-crimson-soft: var(--accent-crimson-soft);
+  --color-crimson-border: var(--accent-crimson-border);
+  --color-on-crimson: var(--ink-on-crimson);
+  --color-border-subtle: var(--border-subtle);
+  --color-border-strong: var(--border-strong);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --font-display: var(--font-cinzel), Georgia, serif;
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
+}
+
+@layer base {
+  * {
+    border-color: var(--border-subtle);
+  }
+
+  html {
+    background-color: var(--bg-canvas);
+    color: var(--ink-primary);
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: var(--bg-canvas);
+    color: var(--ink-primary);
+    font-family: var(--font-sans);
+    min-height: 100vh;
+    text-rendering: optimizeLegibility;
+  }
+
+  ::selection {
+    background-color: var(--accent-crimson-soft);
+    color: var(--accent-crimson);
+  }
+}
