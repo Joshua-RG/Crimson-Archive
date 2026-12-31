@@ -260,9 +260,11 @@ class CVRepository:
     ) -> list[Skill]:
         stmt = select(Skill)
         if not include_experience_only:
-            # Exclude experience-specific tags from the general skills catalog by default.
+            # Exclude experience-only and project-only tags from the general CV skills catalog.
             stmt = stmt.where(
-                func.coalesce(Skill.extra_metadata["experience_tag_only"].astext, "false") != "true"
+                func.coalesce(Skill.extra_metadata["experience_tag_only"].astext, "false")
+                != "true",
+                func.coalesce(Skill.extra_metadata["project_tag_only"].astext, "false") != "true",
             )
         if category is not None:
             stmt = stmt.where(Skill.category == str(category))

@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import async_engine_from_config
 from app.core.config import get_settings
 from app.core.database import Base
 from app.modules.cv import models as cv_models  # noqa: F401
+from app.modules.portfolio import models as portfolio_models  # noqa: F401
 
 config = context.config
 

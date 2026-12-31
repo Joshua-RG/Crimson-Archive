@@ -8,6 +8,7 @@
 
 * **Prefijo base:** `/api/v1`
 * **Formato de datos:** `application/json` (excepto subida de archivos en `multipart/form-data`).
+* **Internacionalización (`?lang`):** Los endpoints de contenido soportan `?lang=es` (por defecto) o `?lang=en`, con fallback automático a `"es"` cuando falta traducción.
 * **Lectura pública (`GET`):** Accesible sin autenticación.
 * **Escritura protegida (`POST`, `PUT`, `PATCH`, `DELETE`):** Requiere sesión de administrador válida vía cookie `HttpOnly` (`access_token`), validada con `Depends(require_admin_session)`.
 * **Formato uniforme de errores:**
@@ -61,7 +62,7 @@ Todos los siguientes recursos comparten el mismo patrón REST para mantener cons
 * **Experiencias:** `/api/v1/cv/experiences` (acepta `skill_ids: UUID[]` al crear/editar).
 * **Educación:** `/api/v1/cv/educations`
 * **Certificaciones:** `/api/v1/cv/certifications`
-* **Habilidades:** `/api/v1/cv/skills`
+* **Habilidades:** `/api/v1/cv/skills` (acepta `?include_experience_tags=true` para incluir etiquetas `experience_tag_only` y `project_tag_only` en selectores del editor).
 * **Idiomas:** `/api/v1/cv/languages`
 * **Intereses:** `/api/v1/cv/interests`
 
@@ -74,7 +75,21 @@ Todos los siguientes recursos comparten el mismo patrón REST para mantener cons
 
 ---
 
-## 5. Healthcheck del Sistema
+## 5. Módulo Portfolio (`/api/v1/portfolio`)
+
+| Método | Ruta | Acceso | Descripción |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/v1/portfolio` | Público | Devuelve `{"lang", "projects", "available_skills"}` ordenados por `display_order`. Soporta `?lang=es\|en` y filtro opcional por etiqueta `?skill=<nombre>`. |
+| `GET` | `/api/v1/portfolio/projects/{id}` | Público | Obtiene un proyecto por UUID (`404 RESOURCE_NOT_FOUND` si no existe). Soporta `?lang=es\|en`. |
+| `POST` | `/api/v1/portfolio/projects` | Admin | Crea un proyecto con `skill_ids` y `media_items` validados (`201 Created`; `409 CONFLICT` si `slug` está duplicado; `422` si alguna URL de YouTube o imagen es inválida). |
+| `PATCH` | `/api/v1/portfolio/projects/{id}` | Admin | Actualiza parcialmente campos del proyecto, sus `skill_ids` o sus `media_items`. |
+| `DELETE` | `/api/v1/portfolio/projects/{id}` | Admin | Elimina el proyecto (`204 No Content`). |
+
+Las capturas de proyectos se suben y eliminan reutilizando el módulo multimedia (`POST /api/v1/media/upload` con `folder="projects"` y `DELETE /api/v1/media`). Cada elemento en `media_items` incluye `id`, `type` (`"youtube"` o `"image"`), `url`, `embed_url` (calculado automáticamente con `youtube-nocookie.com` para videos), `caption`, `order` y `metadata`.
+
+---
+
+## 6. Healthcheck del Sistema
 
 | Método | Ruta | Acceso | Descripción |
 | :--- | :--- | :--- | :--- |

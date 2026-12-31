@@ -28,8 +28,10 @@ crimson-archive/
 ├── docs/
 │   ├── DESIGN_SYSTEM.md            # Manual visual y tokens UI
 │   ├── ARCHITECTURE.md             # Este documento
-│   ├── DATABASE_SCHEMA.md          # Esquema PostgreSQL y seed inicial
-│   └── API_CONTRACT.md             # Contrato REST y seguridad
+│   ├── DATABASE_SCHEMA.md          # Esquema PostgreSQL y seeds iniciales
+│   ├── API_CONTRACT.md             # Contrato REST y seguridad
+│   ├── CV_IMPLEMENTATION_PLAN.md   # Plan por commits del módulo CV
+│   └── PORTFOLIO_IMPLEMENTATION_PLAN.md # Plan por commits del módulo Portfolio
 ├── docker/
 │   ├── backend.Dockerfile
 │   ├── frontend.Dockerfile
@@ -49,27 +51,32 @@ crimson-archive/
 │   │   ├── modules/
 │   │   │   ├── auth/               # Candado de edición (/api/v1/auth/unlock, /lock, /status)
 │   │   │   ├── media/              # Subida y borrado de imágenes/PDF
-│   │   │   └── cv/                 # Módulo MVP: Perfil, Experiencia, Educación, etc.
-│   │   │       ├── router.py       # Capa HTTP (delgada)
-│   │   │       ├── service.py      # Lógica de negocio
-│   │   │       ├── repository.py   # Consultas SQLAlchemy
-│   │   │       ├── models.py       # Modelos ORM
-│   │   │       └── schemas.py      # DTOs Pydantic v2
+│   │   │   ├── cv/                 # Módulo CV: Perfil, Experiencia, Educación, etc.
+│   │   │   │   ├── router.py       # Capa HTTP (delgada)
+│   │   │   │   ├── service.py      # Lógica de negocio
+│   │   │   │   ├── repository.py   # Consultas SQLAlchemy
+│   │   │   │   ├── models.py       # Modelos ORM
+│   │   │   │   └── schemas.py      # DTOs Pydantic v2
+│   │   │   └── portfolio/          # Módulo Portfolio: Proyectos, media_items y skills
 │   │   └── seeds/
-│   │       └── seed_cv.py          # Carga idempotente del CV inicial
+│   │       ├── seed_cv.py          # Carga idempotente del CV inicial
+│   │       └── seed_portfolio.py   # Carga idempotente de proyectos iniciales
 │   ├── tests/                      # Tests clave con Pytest
 │   └── pyproject.toml              # Dependencias y config de Ruff/Pytest
 ├── frontend/
 │   ├── src/
 │   │   ├── app/                    # Rutas Next.js App Router
 │   │   │   ├── layout.tsx          # Fuentes, textura pergamino, Navbar
-│   │   │   └── page.tsx            # Página principal: CV
+│   │   │   ├── page.tsx            # Página principal: CV
+│   │   │   └── portfolio/
+│   │   │       └── page.tsx        # Página Portfolio en zigzag
 │   │   ├── components/
 │   │   │   ├── ui/                 # Primitives shadcn/ui
 │   │   │   └── hud/                # HudFrame, BrushDivider, SectionHeader, TechBadge
 │   │   ├── features/
 │   │   │   ├── auth-lock/          # Botón candado, modal clave, contexto de edición
-│   │   │   └── cv/                 # Secciones del CV + modales de edición in-place
+│   │   │   ├── cv/                 # Secciones del CV + modales de edición in-place
+│   │   │   └── portfolio/          # Vista zigzag, visor multimedia extensible y editor CRUD
 │   │   └── lib/
 │   │       ├── api-client.ts       # Cliente HTTP tipado hacia FastAPI
 │   │       └── i18n.ts             # Helper para leer JSONB {"es": "...", "en": "..."}
@@ -113,7 +120,7 @@ El sitio es **100% público de lectura (`GET`)**. No existen cuentas de terceros
 ## 5. Experiencia de Edición In-Place
 
 Cuando `isAdmin === true`:
-1. La barra superior cambia el indicador a `[ 🔓 MODO EDICIÓN ]` con una línea superior sutil en `--accent-crimson`.
+1. La barra superior cambia el indicador a `[ MODO EDICIÓN ]` con una línea superior sutil en `--accent-crimson`.
 2. Cada sección muestra botones discretos `[ + AGREGAR ]`, `[ EDITAR ]` y `[ ELIMINAR ]` siguiendo `DESIGN_SYSTEM.md`.
 3. Al hacer clic, se abre un modal táctico (`<HudFrame />`) con formulario validado (Zod / React Hook Form) que llama a FastAPI y revalida la vista al instante.
 4. Un botón global `[ PERFIL Y ARCHIVOS ]` permite actualizar foto, disponibilidad, contacto y subir una nueva versión del CV en PDF.

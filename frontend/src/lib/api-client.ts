@@ -2,6 +2,7 @@ import type { LocalizedText, LocalizedTextRead, SupportedLang } from "@/lib/i18n
 
 export type SkillCategory = "language" | "framework" | "database" | "tool_cloud" | "soft_skill";
 export type MediaFolder = "avatars" | "logos" | "certificates" | "cv" | "projects";
+export type MediaItemType = "youtube" | "image";
 
 export interface SocialLink {
   platform: string;
@@ -102,6 +103,59 @@ export interface InterestItem {
   extra_metadata: Record<string, unknown>;
 }
 
+export interface MediaItemInput {
+  id?: string | null;
+  type: MediaItemType;
+  url: string;
+  caption?: LocalizedText | null;
+  order: number;
+  metadata?: Record<string, unknown>;
+}
+
+export interface MediaItemRead {
+  id: string;
+  type: MediaItemType;
+  url: string;
+  embed_url: string | null;
+  caption: LocalizedTextRead | null;
+  order: number;
+  metadata: Record<string, unknown>;
+}
+
+export interface ProjectItem {
+  id: string;
+  slug: string;
+  title: LocalizedTextRead;
+  subtitle: LocalizedTextRead;
+  description: LocalizedTextRead;
+  highlights: LocalizedTextRead[];
+  github_url: string | null;
+  media_items: MediaItemRead[];
+  skills: SkillItem[];
+  is_featured: boolean;
+  display_order: number;
+  extra_metadata: Record<string, unknown>;
+}
+
+export interface PortfolioAggregate {
+  lang: SupportedLang;
+  projects: ProjectItem[];
+  available_skills: SkillItem[];
+}
+
+export interface ProjectPayload {
+  slug?: string | null;
+  title: LocalizedText;
+  subtitle: LocalizedText;
+  description: LocalizedText;
+  highlights: LocalizedText[];
+  github_url?: string | null;
+  media_items: MediaItemInput[];
+  skill_ids: string[];
+  is_featured: boolean;
+  display_order: number;
+}
+
 export interface CVAggregate {
   lang: SupportedLang;
   profile: ProfileData;
@@ -178,6 +232,7 @@ export interface SkillPayload {
   name: string;
   category: SkillCategory;
   display_order: number;
+  extra_metadata?: Record<string, unknown>;
 }
 
 export interface LanguagePayload {
@@ -468,4 +523,40 @@ export async function patchInterest(
 
 export async function deleteInterest(id: string): Promise<void> {
   return apiRequest<void>(`/cv/interests/${id}`, { method: "DELETE" });
+}
+
+export async function fetchPortfolio(
+  lang: SupportedLang = "es",
+  skill?: string,
+  init: RequestInit = {},
+): Promise<PortfolioAggregate> {
+  const params = new URLSearchParams({ lang });
+  if (skill && skill.trim().length > 0) {
+    params.set("skill", skill.trim());
+  }
+  return apiRequest<PortfolioAggregate>(`/portfolio?${params.toString()}`, {
+    cache: "no-store",
+    ...init,
+  });
+}
+
+export async function createProject(payload: ProjectPayload): Promise<ProjectItem> {
+  return apiRequest<ProjectItem>("/portfolio/projects", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function patchProject(
+  id: string,
+  payload: Partial<ProjectPayload>,
+): Promise<ProjectItem> {
+  return apiRequest<ProjectItem>(`/portfolio/projects/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function deleteProject(id: string): Promise<void> {
+  return apiRequest<void>(`/portfolio/projects/${id}`, { method: "DELETE" });
 }
