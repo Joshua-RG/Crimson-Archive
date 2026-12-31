@@ -9,6 +9,7 @@ from app.modules.auth.router import router as auth_router
 from app.modules.cv.router import router as cv_router
 from app.modules.health.router import router as health_router
 from app.modules.media.router import router as media_router
+from app.modules.portfolio.router import router as portfolio_router
 
 
 def create_app() -> FastAPI:
@@ -37,6 +38,7 @@ def create_app() -> FastAPI:
     application.include_router(auth_router, prefix=settings.api_v1_prefix)
     application.include_router(media_router, prefix=settings.api_v1_prefix)
     application.include_router(cv_router, prefix=settings.api_v1_prefix)
+    application.include_router(portfolio_router, prefix=settings.api_v1_prefix)
     return application
 
 
