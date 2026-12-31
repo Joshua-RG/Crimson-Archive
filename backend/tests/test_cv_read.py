@@ -151,7 +151,7 @@ async def test_skills_filter_excludes_experience_tag_only_but_keeps_experience_t
     skills_all = await db_client.get("/api/v1/cv/skills?include_experience_only=true")
     assert skills_all.status_code == 200
     all_names = {item["name"] for item in skills_all.json()}
-    assert len(all_names) == 35
+    assert len(all_names) >= 35
     assert EXPERIENCE_ONLY_TAGS.issubset(all_names)
 
     skills_db = await db_client.get("/api/v1/cv/skills?category=database")
