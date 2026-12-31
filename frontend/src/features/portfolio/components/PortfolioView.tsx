@@ -6,6 +6,10 @@ import { BrushDivider, HudFrame } from "@/components/hud";
 import { Button } from "@/components/ui/button";
 import { PortfolioTagFilter } from "@/features/portfolio/components/PortfolioTagFilter";
 import { ProjectRow } from "@/features/portfolio/components/ProjectRow";
+import {
+  PortfolioAddTrigger,
+  ProjectItemControls,
+} from "@/features/portfolio/components/editor/PortfolioAdminControls";
 import type { PortfolioAggregate, ProjectItem, SupportedLang } from "@/features/portfolio/types";
 
 export interface PortfolioViewProps {
@@ -58,7 +62,7 @@ export function PortfolioView({
               computadora, audio en tiempo real y arquitecturas limpias.
             </p>
           </div>
-          {headerAction ? <div className="shrink-0">{headerAction}</div> : null}
+          <div className="shrink-0">{headerAction ?? <PortfolioAddTrigger />}</div>
         </div>
 
         <BrushDivider />
@@ -104,7 +108,13 @@ export function PortfolioView({
                 lang={lang}
                 selectedSkill={selectedSkill}
                 onSelectSkill={handleTagToggle}
-                actions={renderProjectActions?.(project)}
+                actions={
+                  renderProjectActions ? (
+                    renderProjectActions(project)
+                  ) : (
+                    <ProjectItemControls project={project} />
+                  )
+                }
               />
             </Fragment>
           ))}

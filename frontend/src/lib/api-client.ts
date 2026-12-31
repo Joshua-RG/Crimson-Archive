@@ -232,6 +232,7 @@ export interface SkillPayload {
   name: string;
   category: SkillCategory;
   display_order: number;
+  extra_metadata?: Record<string, unknown>;
 }
 
 export interface LanguagePayload {
