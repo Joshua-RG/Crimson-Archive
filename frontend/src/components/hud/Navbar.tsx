@@ -16,7 +16,7 @@ export interface NavItem {
 
 const DEFAULT_NAV_ITEMS: NavItem[] = [
   { label: "CV", href: "/" },
-  { label: "PORTFOLIO", href: "/portfolio", disabled: true },
+  { label: "PORTFOLIO", href: "/portfolio" },
   { label: "COLECCIONES", href: "/collections", disabled: true },
 ];
 
