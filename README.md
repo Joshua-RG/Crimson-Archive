@@ -1,6 +1,6 @@
 # Crimson Archive
 
-Plataforma personal modular y archivo editorial interactivo (CV público con edición en vivo protegida por candado, almacenamiento de archivos S3-compatible y base preparada para Portfolio, colecciones personales y futuras capacidades de IA con `pgvector`).
+Plataforma personal modular y archivo editorial interactivo: CV público (`/`) y Portfolio de proyectos (`/portfolio`) con visor multimedia extensible (YouTube y galería en MinIO), filtrado por etiquetas tecnológicas, edición en vivo protegida por candado global, almacenamiento S3-compatible y base preparada para colecciones personales y futuras capacidades de IA con `pgvector`.
 
 ## 1. Arquitectura y Stack Tecnológico
 
@@ -17,6 +17,7 @@ Documentación de arquitectura y diseño en `docs/`:
 - `docs/DATABASE_SCHEMA.md`
 - `docs/API_CONTRACT.md`
 - `docs/CV_IMPLEMENTATION_PLAN.md`
+- `docs/PORTFOLIO_IMPLEMENTATION_PLAN.md`
 
 ## 2. Requisitos Previos y Arranque Local
 
@@ -37,10 +38,11 @@ Paso a paso:
    docker compose --env-file .env -f docker/docker-compose.yml up -d --build
    ```
 
-3. Ejecuta las migraciones de base de datos y la carga inicial idempotente del CV:
+3. Ejecuta las migraciones de base de datos y las cargas iniciales idempotentes (CV y Portfolio):
    ```powershell
    docker compose -f docker/docker-compose.yml exec backend alembic upgrade head
    docker compose -f docker/docker-compose.yml exec backend python -m app.seeds.seed_cv
+   docker compose -f docker/docker-compose.yml exec backend python -m app.seeds.seed_portfolio
    ```
 
 4. Genera el hash Argon2id de tu clave maestra y pégalo en `.env`:
@@ -54,13 +56,16 @@ Paso a paso:
 
 Servicios locales disponibles:
 - **Frontend (CV):** `http://localhost:3000`
+- **Frontend (Portfolio):** `http://localhost:3000/portfolio`
 - **Backend Healthcheck:** `http://localhost:8000/api/v1/health`
+- **Backend CV API:** `http://localhost:8000/api/v1/cv`
+- **Backend Portfolio API:** `http://localhost:8000/api/v1/portfolio`
 - **Backend Swagger (solo `APP_ENV=development`):** `http://localhost:8000/docs`
 - **MinIO Console:** `http://localhost:9001`
 
 ## 3. Comandos Útiles dentro de Docker
 
-### Base de datos y seed
+### Base de datos y seeds
 ```powershell
 # Aplicar migraciones
 docker compose -f docker/docker-compose.yml exec backend alembic upgrade head
@@ -68,8 +73,9 @@ docker compose -f docker/docker-compose.yml exec backend alembic upgrade head
 # Ver revisión actual
 docker compose -f docker/docker-compose.yml exec backend alembic current
 
-# Ejecutar seed idempotente
+# Ejecutar seeds idempotentes (CV y Portfolio)
 docker compose -f docker/docker-compose.yml exec backend python -m app.seeds.seed_cv
+docker compose -f docker/docker-compose.yml exec backend python -m app.seeds.seed_portfolio
 ```
 
 ### Calidad y pruebas de Backend
@@ -82,7 +88,7 @@ docker compose -f docker/docker-compose.yml exec backend pytest -v
 ### Calidad y build de Frontend
 ```powershell
 docker build --target builder -f docker/frontend.Dockerfile -t crimson-archive-frontend-check frontend
-docker run --rm crimson-archive-frontend-check sh -c "pnpm lint && pnpm tsc --noEmit && pnpm format:check"
+docker run --rm crimson-archive-frontend-check sh -c "pnpm lint && pnpm tsc --noEmit && npx prettier --check --end-of-line auto ."
 docker rmi crimson-archive-frontend-check
 ```
 

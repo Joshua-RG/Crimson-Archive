@@ -1,6 +1,6 @@
 # Esquema de Base de Datos — PostgreSQL 16 + pgvector
 
-> **Propósito:** Definir las tablas, relaciones, convenciones de internacionalización (`JSONB`) y extensibilidad para el MVP (CV), dejando la base preparada para Portfolio, colecciones personales y el futuro Agente IA.
+> **Propósito:** Definir las tablas, relaciones, convenciones de internacionalización (`JSONB`) y extensibilidad para los módulos CV y Portfolio, dejando la base preparada para colecciones personales y el futuro Agente IA.
 
 ## 1. Convenciones Globales
 
@@ -61,7 +61,7 @@ Almacena identidad, cabecera, "Sobre mí", contacto y enlaces principales.
 ---
 
 ### 2.3 `skills` y `experience_skills` (Normalizadas y Reutilizables)
-Las habilidades viven en su propia tabla para poder vincularlas hoy con `experiences` y mañana con `projects` (Portfolio).
+Las habilidades viven en su propia tabla normalizada y se vinculan tanto con `experiences` (`experience_skills`) como con `projects` (`project_skills`).
 
 **Tabla `skills`:**
 | Columna | Tipo | Restricciones | Descripción |
@@ -70,12 +70,13 @@ Las habilidades viven en su propia tabla para poder vincularlas hoy con `experie
 | `name` | `VARCHAR(100)` | UNIQUE, NOT NULL | Ej. `PostgreSQL`, `FastAPI`, `Power BI`. |
 | `category` | `VARCHAR(40)` | NOT NULL | Enum lógico: `language`, `framework`, `database`, `tool_cloud`, `soft_skill`. |
 | `display_order` | `INTEGER` | DEFAULT `0` | Orden dentro de su categoría. |
-| `extra_metadata` | `JSONB` | DEFAULT `'{}'` | Ej. ícono o nivel opcional. |
+| `extra_metadata` | `JSONB` | DEFAULT `'{}'` | Metadatos opcionales; usa `{"experience_tag_only": true}` o `{"project_tag_only": true}` para etiquetas específicas que se excluyen por defecto del catálogo general de habilidades del CV. |
+| `created_at` / `updated_at` | `TIMESTAMPTZ` | NOT NULL | Auditoría. |
 
 **Tabla pivote `experience_skills`:**
-* `experience_id` (`UUID`, FK → `experiences.id` ON DELETE CASCADE)
-* `skill_id` (`UUID`, FK → `skills.id` ON DELETE CASCADE)
-* PK compuesta (`experience_id`, `skill_id`).
+* `experience_id` (`UUID`, FK -> `experiences.id` ON DELETE CASCADE)
+* `skill_id` (`UUID`, FK -> `skills.id` ON DELETE CASCADE)
+* PK compuesta (`experience_id`, `skill_id`) + `created_at` / `updated_at`.
 
 ---
 
@@ -140,14 +141,52 @@ Las habilidades viven en su propia tabla para poder vincularlas hoy con `experie
 
 ---
 
-## 3. Script de Carga Inicial (`backend/app/seeds/seed_cv.py`)
+## 3. Tablas del Módulo Portfolio
 
-El script de *seed* debe ser **idempotente** (si ya existe el perfil, no duplica registros) y cargar automáticamente:
+### 3.1 `projects` (Proyectos Técnicos)
+
+| Columna | Tipo | Restricciones | Descripción |
+| :--- | :--- | :--- | :--- |
+| `id` | `UUID` | PK | Identificador único. |
+| `slug` | `VARCHAR(120)` | UNIQUE, NOT NULL | Identificador estable para seed idempotente y anclas HTML. |
+| `title` | `JSONB` | NOT NULL | Título bilingüe (`{"es": "..."}`). |
+| `subtitle` | `JSONB` | NOT NULL | Subtítulo editorial breve (`{"es": "..."}`). |
+| `description` | `JSONB` | NOT NULL | Descripción técnica concisa del proyecto (`{"es": "..."}`). |
+| `highlights` | `JSONB` | DEFAULT `'[]'` | Lista ordenada de logros técnicos bilingües: `[{"es": "..."}]`. |
+| `github_url` | `TEXT` | NULL | Enlace al repositorio u organización en GitHub. |
+| `media_items` | `JSONB` | DEFAULT `'[]'` | Arreglo escalable de recursos multimedia ordenados (`id`, `type`: `"youtube"` o `"image"`, `url`, `caption`, `order`, `metadata`). |
+| `is_featured` | `BOOLEAN` | DEFAULT `false` | Marca visual de proyecto destacado. |
+| `display_order` | `INTEGER` | DEFAULT `0` | Orden manual de visualización en `/portfolio`. |
+| `extra_metadata` | `JSONB` | DEFAULT `'{}'` | Metadatos extensibles sin migración inmediata. |
+| `created_at` / `updated_at` | `TIMESTAMPTZ` | NOT NULL | Auditoría. |
+
+### 3.2 `project_skills` (Relación Muchos-a-Muchos con `skills`)
+* `project_id` (`UUID`, FK -> `projects.id` ON DELETE CASCADE)
+* `skill_id` (`UUID`, FK -> `skills.id` ON DELETE CASCADE)
+* PK compuesta (`project_id`, `skill_id`) + `created_at` / `updated_at`.
+
+Las etiquetas propias de proyectos que no pertenecen al catálogo general del CV (como `PyTorch`, `YOLO`, `Vision Transformers`, `WebSockets`, `PySide6`, `NumPy`, `PortAudio`, `PyInstaller`) se registran en `skills` con `extra_metadata = {"project_tag_only": true}` para que aparezcan en los proyectos y en el filtro del Portfolio sin alterar el listado curado del CV.
+
+---
+
+## 4. Scripts de Carga Inicial (Idempotentes)
+
+### 4.1 `backend/app/seeds/seed_cv.py`
+
+El script de *seed* del CV es **100% idempotente** (si ya existe el perfil, actualiza/verifica sin duplicar registros) y carga automáticamente:
 * **Perfil:** Andrés Joshua Rodríguez Guerrero, titular enfocado en Datos, Backend e IA (con base sólida en Frontend), correo `arguerrero06@gmail.com`, celular `+51 947 827 323`, `Lima, Perú`, LinkedIn y GitHub.
 * **Educación:** UPC — Egresado de Ciencias de la Computación (2021 – 2026).
 * **Experiencias (2):**
-  1. Fractal — Trainee de Desarrollo de Software (Mar. 2026 – Jun. 2026), con sus 4 logros y tags (`React`, `C#`, `.NET`, `SQL Server`, `Git`, `Bash`).
-  2. Corte Superior de Justicia de Ayacucho — Practicante Preprofesional de Sistemas e IA (Ago. 2025 – Nov. 2025), con sus 4 logros (corrigiendo `non` → `n8n`) y tags (`Angular`, `n8n`, `PostgreSQL`, `pgvector`, `Google Gemini`).
-* **Certificaciones (8):** Todos los cursos del CV actual con sus fechas y notas destacadas (`Primer Puesto Nota: 20/20` en SQL y `19/20` en Power BI).
-* **Habilidades e Idiomas:** Todas las habilidades técnicas clasificadas en sus 4 categorías, habilidades blandas e idiomas (Español Nativo, Inglés B2 - Linguaskill).
-* **Intereses iniciales (3):** Videojuegos, Anime & Manga, Música & Instrumentos (sin enlace activo aún, listos para conectar luego).
+  1. Fractal — Trainee de Desarrollo de Software (Mar. 2026 – Jun. 2026), con sus 4 logros y tags (`React`, `C#`, `.NET`, `SQL Server`, `Git`, `Bash`, `SOLID`).
+  2. Corte Superior de Justicia de Ayacucho — Practicante Preprofesional de Sistemas e IA (Ago. 2025 – Nov. 2025), con sus 4 logros y tags (`Angular 19`, `n8n`, `PostgreSQL`, `pgvector`, `Google Gemini`, `IA`).
+* **Certificaciones (8):** Todos los cursos del CV actual con sus fechas y notas destacadas (`Primer Puesto - Nota: 20/20` en SQL y `Nota: 19/20` en Power BI).
+* **Habilidades e Idiomas:** Todas las habilidades técnicas clasificadas en sus 4 categorías, habilidades blandas e idiomas (Español Nativo, Inglés Nivel B2 - Linguaskill).
+* **Intereses iniciales (3):** Videojuegos, Anime y Manga, Música e Instrumentos.
+
+### 4.2 `backend/app/seeds/seed_portfolio.py`
+
+El script de *seed* del Portfolio es **100% idempotente** (clave natural `slug` en `projects` y `name` en `skills`) y carga:
+* **Etiquetas de proyecto (`project_tag_only`):** `PyTorch`, `YOLO`, `Vision Transformers`, `WebSockets`, `PySide6`, `NumPy`, `PortAudio`, `PyInstaller`.
+* **Proyectos iniciales (2):**
+  1. **UrbanSentinel** (`slug: "urbansentinel"`): Videovigilancia inteligente en tiempo real con YOLO11 + Vision Transformers DINOv3 + Temporal Smoother, FastAPI, WebSockets, React, PostgreSQL y Docker (`https://github.com/urban-sentinel`).
+  2. **Clong** (`slug: "clong"`): Metrónomo de escritorio para Windows programable y de alta precisión para piano con PySide6, NumPy, sounddevice/PortAudio y PyInstaller (`https://github.com/Joshua-RG/Clong`).

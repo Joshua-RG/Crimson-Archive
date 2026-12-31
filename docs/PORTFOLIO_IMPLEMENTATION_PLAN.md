@@ -16,7 +16,7 @@
 2. **Visor multimedia escalable (OCP — SOLID):**
    - Un mismo proyecto puede tener **video de YouTube**, **galería de capturas en MinIO** (renderizada como minicarrusel interactivo) o **ambos a la vez** con selector táctico (`[ VIDEO ]` / `[ GALERÍA ]`).
    - Almacenado en `media_items` (`JSONB`) como arreglo tipado y ordenado (`id`, `type`, `url`, `caption`, `order`, `metadata`).
-   - En frontend, un registro desacoplado (`media-registry.ts`) mapea cada `type` (`"youtube"`, `"image"`) a su componente renderizador, permitiendo incorporar futuros visores (ej. `embed`, `audio`, `pdf`) sin reescribir el contenedor ni migrar la base de datos.
+   - En frontend, un registro desacoplado (`media-registry.tsx`) mapea cada `type` (`"youtube"`, `"image"`) a su componente renderizador, permitiendo incorporar futuros visores (ej. `embed`, `audio`, `pdf`) sin reescribir el contenedor ni migrar la base de datos.
    - Si un proyecto aún no tiene elementos multimedia, renderiza un placeholder geométrico HUD sobrio coherente con `docs/DESIGN_SYSTEM.md`.
 3. **Campos de cada proyecto:**
    - Base: `title` (`JSONB`), `subtitle` (`JSONB`), `description` (`JSONB`), `highlights` (lista `JSONB` de 2-4 logros técnicos), `skills` (reutilizando la tabla `skills` existente vía pivote `project_skills`), `media_items` (`JSONB`), `is_featured` (`BOOLEAN`), `display_order` (`INTEGER`) y `extra_metadata` (`JSONB`).
@@ -123,7 +123,7 @@ La subida de capturas reutiliza el endpoint existente `POST /api/v1/media/upload
 2. Habilitar el enlace `[ PORTFOLIO ]` en `frontend/src/components/hud/Navbar.tsx` (`disabled: false`, ruta `/portfolio`) conservando el indicador de rombo activo `◆`.
 3. Crear la arquitectura modular en `frontend/src/features/portfolio/`:
    - `types.ts` y `service.ts` (lectura SSR y utilidades de parseo de ID de YouTube).
-   - `components/viewer/media-registry.ts`: registro extensible por tipo de media (OCP) para añadir futuros visores sin modificar el contenedor.
+   - `components/viewer/media-registry.tsx`: registro extensible por tipo de media (OCP) para añadir futuros visores sin modificar el contenedor.
    - `components/viewer/YouTubeEmbedRenderer.tsx`: reproductor embebido `aspect-video` (`youtube-nocookie.com/embed/...`) con soporte de múltiples videos si existieran.
    - `components/viewer/ImageCarouselRenderer.tsx`: minicarrusel táctico `aspect-video` con controles anterior/siguiente, contador (`01 / 04`), pie de foto opcional y selector inferior de slides.
    - `components/viewer/EmptyMediaPlaceholder.tsx`: placeholder geométrico HUD cuando el proyecto aún no tiene medios cargados.
