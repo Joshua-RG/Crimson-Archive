@@ -9,7 +9,7 @@ Plataforma personal modular y archivo editorial interactivo: CV público (`/`) y
 - **Base de Datos:** PostgreSQL 16 con extensión `pgvector`.
 - **Almacenamiento Media:** MinIO S3-compatible (`pgsty/minio`) desacoplado mediante `StorageServiceProtocol` (DIP).
 - **Seguridad:** Autenticación de propietario único por clave maestra Argon2id, sesión JWT en cookie `HttpOnly` (`SameSite=Lax`, flag `Secure` configurable) y rate limiting por IP en `/api/v1/auth/unlock` (5 intentos cada 15 minutos).
-- **Infraestructura:** Docker Compose con perfil opcional `tunnel` (`cloudflare/cloudflared`).
+- **Infraestructura:** Docker Compose con perfil opcional `tunnel` (`cloudflare/cloudflared`) y scripts opcionales de sincronización multi-dispositivo en Google Drive vía `rclone` (`scripts/`).
 
 Documentación de arquitectura y diseño en `docs/`:
 - `docs/DESIGN_SYSTEM.md`
@@ -92,7 +92,80 @@ docker run --rm crimson-archive-frontend-check sh -c "pnpm lint && pnpm tsc --no
 docker rmi crimson-archive-frontend-check
 ```
 
-## 4. Exposición Pública con Cloudflare Tunnel (`--profile tunnel`)
+## 4. Sincronización Multi-Dispositivo con Google Drive (`rclone`)
+
+Permite trabajar desde varias PCs o laptops manteniendo sincronizados **PostgreSQL** (CV, Portfolio y ediciones en vivo) y **MinIO** (foto de perfil, CV en PDF, logos, certificados y capturas de proyectos), sin tocar el código de la aplicación ni exponer credenciales en Git.
+
+Estructura en Google Drive (`gdrive:CrimsonArchive-Backups/`):
+- `latest/`: respaldo activo (`db.sql`, `media/` y `manifest.json` con checksums SHA-256).
+- `previous/`: 1 copia de seguridad de la versión inmediatamente anterior (rotada automáticamente antes de cada subida).
+
+### 4.1 Configuración inicial en una PC (una sola vez)
+
+1. Instala `rclone` (en Windows):
+   ```powershell
+   winget install Rclone.Rclone
+   ```
+   Cierra y vuelve a abrir PowerShell para recargar `PATH`.
+
+2. Conecta `rclone` a tu cuenta de Google Drive eligiendo cualquiera de estas dos vías:
+   - **PC nueva (opción rápida):** copia tu archivo `rclone.conf` de forma privada desde tu otra PC a `%APPDATA%\rclone\rclone.conf`.
+   - **Configuración nueva:** ejecuta `rclone config`, crea un remoto llamado `gdrive` de tipo `drive` con tu `client_id` y `client_secret` de Google Cloud Console (tipo *Aplicación de escritorio*, API `Google Drive API` habilitada), `scope = 1`, autentica en el navegador y crea la carpeta:
+     ```powershell
+     rclone mkdir gdrive:CrimsonArchive-Backups
+     rclone lsd gdrive:
+     ```
+   Las credenciales OAuth quedan únicamente en tu `rclone.conf` local. En `.env` solo se definen las variables no sensibles:
+   ```env
+   GDRIVE_RCLONE_REMOTE=gdrive
+   GDRIVE_BACKUP_FOLDER=CrimsonArchive-Backups
+   ```
+
+### 4.2 Uso diario ("al entrar" y "al salir")
+
+Ejecuta los lanzadores `.cmd` desde la raíz del proyecto (funcionan en PowerShell, CMD y sin modificar `ExecutionPolicy` de Windows):
+
+```powershell
+# Al empezar a trabajar: levanta Docker, revisa Google Drive y restaura si hay cambios
+.\scripts\start.cmd
+
+# Al terminar de trabajar: sube cambios (si hubo) rotando latest -> previous y detiene Docker
+.\scripts\stop.cmd
+```
+
+Comandos adicionales disponibles:
+```powershell
+# Reconstruir imagenes Docker y sincronizar al iniciar (util tras hacer git pull con cambios de codigo)
+.\scripts\start.cmd -Build
+
+# Sincronizar manualmente sin apagar ni encender Docker
+.\scripts\sync-pull.cmd
+.\scripts\sync-push.cmd
+```
+
+Protecciones integradas:
+- **Sin cambios:** calcula SHA-256 determinista de `pg_dump` y de los archivos en `media/`; si no cambió nada, no sube ni sobrescribe nada.
+- **Detección de conflictos:** si existen cambios locales sin subir y Google Drive tiene otra versión distinta, muestra fecha y equipo origen y pide confirmación explícita `[s/N]` antes de sobrescribir.
+- **Respaldo local de emergencia:** antes de cualquier restauración (`sync-pull`), guarda una copia local de seguridad en `.sync-state/emergency-backup/` (ignorado por Git).
+
+### 4.3 Levantar el proyecto en otra PC con todos tus datos
+
+Requisitos en la nueva PC: **Git**, **Docker Desktop** y **`rclone`**.
+
+1. Clona el repositorio y entra en la carpeta:
+   ```powershell
+   git clone https://github.com/Joshua-RG/Crimson-Archive.git
+   cd Crimson-Archive
+   ```
+2. Crea `.env` desde `.env.example` (o copia tu `.env` de forma privada) con tus contraseñas locales, `JWT_SECRET_KEY`, `ADMIN_PASSPHRASE_HASH` y las variables `GDRIVE_*`.
+3. Configura `rclone` (copiando tu `rclone.conf` privado a `%APPDATA%\rclone\rclone.conf` o corriendo `rclone config`).
+4. Ejecuta el arranque sincronizado:
+   ```powershell
+   .\scripts\start.cmd -Build
+   ```
+   Como es la primera vez en esa PC, `sync-pull` detectará el respaldo en Google Drive y te pedirá confirmación para restaurar automáticamente PostgreSQL y todo el bucket `media` de MinIO (no hace falta correr migraciones ni seeds manualmente).
+
+## 5. Exposición Pública con Cloudflare Tunnel (`--profile tunnel`)
 
 El perfil `tunnel` es opcional: el arranque normal nunca requiere Cloudflare ni token. Cuando desees exponer la aplicación con HTTPS automático desde tu laptop sin abrir puertos en el router:
 
@@ -122,7 +195,7 @@ El perfil `tunnel` es opcional: el arranque normal nunca requiere Cloudflare ni 
    docker compose --env-file .env -f docker/docker-compose.yml --profile tunnel up -d --build
    ```
 
-## 5. Migración Futura a VPS y Cloudflare R2 / AWS S3
+## 6. Migración Futura a VPS y Cloudflare R2 / AWS S3
 
 El proyecto está desacoplado por variables de entorno y contenedores para migrar sin modificar código:
 
