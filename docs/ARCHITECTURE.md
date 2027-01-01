@@ -36,6 +36,12 @@ crimson-archive/
 │   ├── backend.Dockerfile
 │   ├── frontend.Dockerfile
 │   └── docker-compose.yml          # Orquestación local y producción
+├── scripts/
+│   ├── start.cmd / start.ps1       # Arranque Docker + pull desde Google Drive
+│   ├── stop.cmd / stop.ps1         # Push a Google Drive + apagado Docker
+│   ├── sync-pull.cmd / .ps1        # Descarga y restauración de PostgreSQL + MinIO
+│   ├── sync-push.cmd / .ps1        # Snapshot y subida a Google Drive (latest + previous)
+│   └── sync-common.ps1             # Utilidades compartidas (pg_dump, mc mirror, checksums)
 ├── backend/
 │   ├── alembic/                    # Migraciones de BD
 │   ├── app/
@@ -135,5 +141,6 @@ El archivo `docker/docker-compose.yml` levanta:
 * `backend`: FastAPI con migraciones automáticas y healthcheck.
 * `frontend`: Next.js en modo producción (o dev en desarrollo).
 * `cloudflared` (perfil opcional `--profile tunnel`): expone el sitio públicamente con tu dominio y HTTPS automático sin abrir puertos en el router.
+* **Sincronización opcional multi-dispositivo (`scripts/` + `rclone`):** exporta e importa snapshots consistentes de PostgreSQL (`pg_dump`) y del bucket `media` de MinIO (`mc mirror`) contra Google Drive (`latest/` + 1 copia previa en `previous/`), con detección de cambios por SHA-256 y protección ante conflictos. No modifica el código de la aplicación web.
 
 **Migración futura a VPS/Nube:** Al estar todo dockerizado y desacoplado por variables de entorno, basta con copiar `docker-compose.yml` + `.env` a cualquier VPS (Hetzner, DigitalOcean, Railway, etc.) y restaurar el dump de PostgreSQL + bucket MinIO/R2.

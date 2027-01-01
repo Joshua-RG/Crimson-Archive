@@ -28,10 +28,11 @@ frontend/next-env.d.ts
 *.tsbuildinfo
 .pnpm-store/
 
-# Docker local volumes and dumps
+# Docker local volumes, dumps and sync state
 data/
 volumes/
 *.sql.dump
+.sync-state/
 
 # Logs and OS files
 *.log
