@@ -123,7 +123,7 @@ Estructura en Google Drive (`gdrive:CrimsonArchive-Backups/`):
 
 ### 4.2 Uso diario ("al entrar" y "al salir")
 
-Ejecuta los lanzadores `.cmd` desde la raíz del proyecto (funcionan en PowerShell, CMD y sin modificar `ExecutionPolicy` de Windows):
+Ejecuta los lanzadores `.cmd` desde la raíz del proyecto en PowerShell o CMD, o haciendo doble clic desde el Explorador de Windows (en ese caso la ventana espera una tecla al finalizar para que puedas leer el resultado):
 
 ```powershell
 # Al empezar a trabajar: levanta Docker, revisa Google Drive y restaura si hay cambios

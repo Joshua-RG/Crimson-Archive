@@ -247,15 +247,24 @@ function Export-LocalSnapshot {
         & docker compose --env-file $envFile -f $composeFile exec -T postgres rm -f /tmp/crimson_sync_dump.sql *> $null
     }
 
-    $mcExportScript = @'
-set -e
-mc alias set local http://minio:9000 "$MINIO_ROOT_USER" "$MINIO_ROOT_PASSWORD" >/dev/null
-mc mb --ignore-existing "local/$MINIO_BUCKET" >/dev/null
-mc mirror --overwrite --remove "local/$MINIO_BUCKET" /backup_media >/dev/null
-'@
-    $mcExportScript | & docker compose --env-file $envFile -f $composeFile run --rm -T --no-deps -v "${mediaDir}:/backup_media" --entrypoint sh minio-init
-    if ($LASTEXITCODE -ne 0) {
-        throw "Fallo al exportar el bucket de MinIO."
+    $mcExportLines = @(
+        "set -e",
+        'mc alias set local http://minio:9000 "$MINIO_ROOT_USER" "$MINIO_ROOT_PASSWORD" >/dev/null',
+        'mc mb --ignore-existing "local/$MINIO_BUCKET" >/dev/null',
+        'mc mirror --overwrite --remove "local/$MINIO_BUCKET" /backup/media >/dev/null'
+    )
+    $mcScriptPath = Join-Path $TargetDir "mc-export.sh"
+    $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+    [System.IO.File]::WriteAllText($mcScriptPath, (($mcExportLines -join "`n") + "`n"), $utf8NoBom)
+
+    try {
+        & docker compose --env-file $envFile -f $composeFile run --rm -T --no-deps -v "${TargetDir}:/backup" --entrypoint /bin/sh minio-init /backup/mc-export.sh
+        if ($LASTEXITCODE -ne 0) {
+            throw "Fallo al exportar el bucket de MinIO."
+        }
+    }
+    finally {
+        Remove-Item -Path $mcScriptPath -Force -ErrorAction SilentlyContinue
     }
 
     $dbHash = (Get-FileHash -Path $dbPath -Algorithm SHA256).Hash.ToLowerInvariant()
@@ -319,16 +328,25 @@ function Import-LocalSnapshot {
         }
 
         Write-Host "[sync] Restaurando archivos multimedia en MinIO..."
-        $mcImportScript = @'
-set -e
-mc alias set local http://minio:9000 "$MINIO_ROOT_USER" "$MINIO_ROOT_PASSWORD" >/dev/null
-mc mb --ignore-existing "local/$MINIO_BUCKET" >/dev/null
-mc anonymous set download "local/$MINIO_BUCKET" >/dev/null
-mc mirror --overwrite --remove /backup_media "local/$MINIO_BUCKET" >/dev/null
-'@
-        $mcImportScript | & docker compose --env-file $envFile -f $composeFile run --rm -T --no-deps -v "${mediaDir}:/backup_media" --entrypoint sh minio-init
-        if ($LASTEXITCODE -ne 0) {
-            throw "Fallo al restaurar el bucket de MinIO."
+        $mcImportLines = @(
+            "set -e",
+            'mc alias set local http://minio:9000 "$MINIO_ROOT_USER" "$MINIO_ROOT_PASSWORD" >/dev/null',
+            'mc mb --ignore-existing "local/$MINIO_BUCKET" >/dev/null',
+            'mc anonymous set download "local/$MINIO_BUCKET" >/dev/null',
+            'mc mirror --overwrite --remove /backup/media "local/$MINIO_BUCKET" >/dev/null'
+        )
+        $mcScriptPath = Join-Path $SourceDir "mc-import.sh"
+        $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+        [System.IO.File]::WriteAllText($mcScriptPath, (($mcImportLines -join "`n") + "`n"), $utf8NoBom)
+
+        try {
+            & docker compose --env-file $envFile -f $composeFile run --rm -T --no-deps -v "${SourceDir}:/backup" --entrypoint /bin/sh minio-init /backup/mc-import.sh
+            if ($LASTEXITCODE -ne 0) {
+                throw "Fallo al restaurar el bucket de MinIO."
+            }
+        }
+        finally {
+            Remove-Item -Path $mcScriptPath -Force -ErrorAction SilentlyContinue
         }
     }
     finally {
